@@ -5,12 +5,17 @@ plugins {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
 application {
     mainClass = 'Main'
+}
+
+// Enable console input for interactive CLI
+run {
+    standardInput = System.in
 }
 
 repositories {
