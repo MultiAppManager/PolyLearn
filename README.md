@@ -1,130 +1,113 @@
 # PolyLearn Algorithm Atlas
 
-Interactive Java CLI for exploring multi-class perceptron behaviour, linear regression diagnostics, and decision boundary visualisation in a single workflow.
+PolyLearn is a hands-on Java CLI that helps you explore simple machine-learning pipelines. In a single session you can load or generate a dataset, analyse its quality, train a perceptron classifier, check a linear regression baseline, and export visual reports for presentations.
 
-## Contents
+---
 
-- [Why PolyLearn?](#why-polylearn)
-- [Prerequisites](#prerequisites)
-- [Quick Start](#quick-start)
-- [Working with Data](#working-with-data)
-- [What You Get from Each Run](#what-you-get-from-each-run)
-- [Feature Highlights](#feature-highlights)
-- [Sample Session](#sample-session)
-- [Project Layout](#project-layout)
-- [Documentation](#documentation)
-- [Development Notes](#development-notes)
-- [License](#license)
+## Overview
 
-## Why PolyLearn?
+- **Goal:** give learners and practitioners a quick lab for understanding linear classification and the effect of preprocessing choices.
+- **Audience:** students, data enthusiasts, instructors building demos, or engineers comparing lightweight models.
+- **Core idea:** every run ends with the data story preserved as JSON logs and SVG plots, so you can revisit, share, or document your experiments.
 
-- **Dataset-first UX:** Auto-discovers `.txt` files in `data/`, lets you paste arbitrary paths, or generate synthetic samples on the fly.
-- **Full pipeline in one run:** Validation → normalisation → feature expansion → linear regression → perceptron training.
-- **Insightful artefacts:** Saves JSON run logs and SVG decision plots for every experiment.
-- **Tweak-friendly:** Change learning rate, momentum, feature expansions, or noise levels between runs without restarting.
-- **Reproducible:** Seeds, hyperparameters, and transformations are persisted so you can replay any experiment later.
-
-## Prerequisites
-
-- Java 17 (or newer) on your `PATH`
-- 250 MB free disk space for artefacts (plots + logs)
-- Optional: A terminal that supports ANSI colours for the neon theme
+---
 
 ## Quick Start
 
 ```bash
-# compile (from repository root)
+# From the project root
 mkdir bin
 javac -d bin src\*.java
-
-# run the CLI
 java -cp bin Main
 ```
 
-The welcome screen guides you through colour output, dataset selection, and the end-to-end workflow.
+Requirements: Java 17+, ~250 MB free disk, and (optionally) a terminal with ANSI colour support for the neon theme.
 
-## Working with Data
+---
 
-- **Format:** `label,feature1,feature2,...` (comments starting with `#` are ignored).
-- **Drop files into `data/`** for automatic discovery, or paste full/relative paths when prompted.
-- **Synthetic presets:** Choose between `LINEAR_SEPARABLE`, `GAUSSIAN_CLUSTERS`, or `CONCENTRIC_RINGS`, dial in sample counts and noise levels, and optionally persist the result back to `data/`.
+## Feature Checklist
 
-## What You Get from Each Run
+| Area             | What you can do                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dataset handling | Auto-discover `.txt` files in `data/`, paste custom paths, or generate synthetic sets (linear bands, Gaussian clusters, concentric rings) with reproducible seeds. |
+| Data quality     | Spot duplicates, zero-variance axes, outliers, and bounding boxes before training.                                                                                 |
+| Preprocessing    | Choose between **None**, **Min–Max**, or **Z-Score** scaling and apply optional **Quadratic** or **Radial Basis** feature expansion.                               |
+| Modelling        | Run ordinary-least-squares linear regression and a one-vs-rest perceptron with configurable learning rate, adaptive decay, and momentum.                           |
+| Reporting        | Review accuracy, macro F1, per-class metrics, confusion matrix, and weight previews. Export SVG decision plots and JSON summaries for each run.                    |
 
-- **Console summaries:** Dataset snapshot, validation warnings, normalisation stats, linear regression fit, and perceptron metrics (accuracy, macro F1, confusion matrix, weight previews, sample predictions).
-- **Artefacts:**
-  - `artifacts/logs/run-<timestamp>.json` — full configuration + metric history, reproducible seeds included.
-  - `artifacts/plots/<dataset>_<timestamp>.svg` — decision landscape with regression overlay and legend.
-- **Re-run helpers:** Post-run menu offers SVG export, log location shortcut, or quick reconfiguration without reloading data.
+---
 
-## Feature Highlights
+## Data + Model Workflow
 
-- Min–max or z-score normalisation (or none).
-- Polynomial and radial-basis feature expansions.
-- Adaptive learning rate and momentum support.
-- One-vs-rest perceptron with best-weight tracking to prevent late-epoch regressions.
-- Dark-themed SVG renderer with multi-class palette, sample overlays, and legends.
-- Synthetic generator with Gaussian clusters, concentric rings, and linear presets (noise-configurable).
-- Run logger stores intermediate statistics for easy regression testing.
+1. **Visual mode:** pick coloured or plain output.
+2. **Dataset choice:** load from disk or generate with preset/noise/sample prompts.
+3. **Quality checks:** view summary stats, duplicates, gaps between classes, and warnings.
+4. **Normalise & expand:** experiment with scaling and feature transforms.
+5. **Train:** run linear regression diagnostics then train the perceptron.
+6. **Inspect:** check predictions, matrix, metrics, and weight snippets.
+7. **Export:** save SVG plot + JSON log, or rerun with adjusted hyperparameters.
 
-## Sample Session
+---
 
-```
-polylearn algorithm atlas
-curate a dataset | test a separator | export the story
+## Algorithms in Play
 
-visual mode
- 1) neon (ansi colours on)
- 2) minimal (ansi colours off)
- 0) Exit
+- **Linear Regression (baseline):** ordinary least squares over the first two features.
+- **Perceptron (classification):** one-vs-rest strategy with momentum buffers and best-weight checkpointing.
+- **Feature Expansion:**
+  - Quadratic polynomial terms (squares + cross-interaction).
+  - Radial basis extra feature ($e^{-\gamma \|x\|^2}$, γ = 0.05).
+- **Validation helpers:** 3σ outlier detection, duplicate hashing, range/mean/std checks per axis.
 
-datasets
- 1) lineClass0.txt          15 rows
- 2) lineClass1.txt          40 rows
- 3) lineClass2.txt          60 rows
+---
 
-synthetic presets
- 1) LINEAR_SEPARABLE [parallel bands]
- 2) GAUSSIAN_CLUSTERS [triad blobs]
- 3) CONCENTRIC_RINGS [nested circles]
+## Outputs
 
-perceptron
- summary : samples 040 | classes 002 | expansion QUADRATIC
- training: lr 0.000125 (adaptive) | epochs 112/250 | momentum 0.450
- status  : accuracy 97.5% | macro f1 0.973 | correct 39
-```
+- **Console summary** for fast feedback.
+- **`artifacts/logs/run-<timestamp>.json`** containing dataset info, preprocessing choices, hyperparameters, and metrics.
+- **`artifacts/plots/<dataset>_<timestamp>.svg`** showcasing coloured decision regions, the regression line, and sample points.
 
-## Project Layout
+Use the JSON + SVG bundle to build slide decks or store experiment audit trails.
+
+---
+
+## Project Structure
 
 ```
 ├── src/
 │   ├── Main.java               # CLI entry point
-│   ├── Dataset*.java           # Loading, validation, normalisation, generation
-│   ├── FeatureEngineering.java # Expansion options and transformers
-│   ├── Perceptron.java         # One-vs-rest trainer & metrics
-│   ├── LinearRegression.java   # Baseline regression diagnostics
-│   ├── PlotExporter.java       # SVG decision plot renderer
-│   └── RunLogger.java          # JSON artefact writer
-├── data/                       # Drop your .txt datasets here (ignored by git)
-├── artifacts/                  # Auto-created logs/plots per run
-├── docs/TECHNICAL_GUIDE.md     # Deep-dive documentation
-├── Report/                     # Presentation assets
+│   ├── Dataset*.java           # loading, validation, normalisation, generation helpers
+│   ├── FeatureEngineering.java # feature expansion strategies
+│   ├── Perceptron.java         # classifier + metrics
+│   ├── LinearRegression.java   # baseline fit
+│   ├── PlotExporter.java       # SVG rendering
+│   └── RunLogger.java          # JSON logging
+├── data/                       # place datasets here (ignored by git)
+├── artifacts/                  # generated logs + plots
+├── docs/TECHNICAL_GUIDE.md     # extended documentation
+├── Report/                     # presentation assets and screenshots
 └── README.md
 ```
 
-## Documentation
+---
 
-- **Need the deep dive?** See [`docs/TECHNICAL_GUIDE.md`](docs/TECHNICAL_GUIDE.md) for architecture diagrams, algorithms, JSON schemas, complexity analysis, and extension ideas.
-- Legacy slideware lives in `Report/` for presentation assets.
+## Learn More
 
-## Development Notes
+Read [`docs/TECHNICAL_GUIDE.md`](docs/TECHNICAL_GUIDE.md) for a deeper explanation of architecture, training schedules, JSON schema, complexity, and future ideas.
 
-- Entry point: `Main.java`
-- Core modules: `Dataset*`, `DataNormalization`, `FeatureEngineering`, `Perceptron`, `LinearRegression`
-- Utilities: `RunLogger` (JSON), `PlotExporter` (SVG), `Util` (ANSI, stats, timestamps)
-
-Feel free to fork, extend presets, or wire in alternative classifiers. Pull requests and issue reports are welcome.
+---
 
 ## License
 
-MIT License — see `LICENSE`.
+MIT License — see `LICENSE` for details.
+
+---
+
+## Screenshots
+
+| Welcome & dataset menu                    | Synthetic dataset wizard                            |
+| ----------------------------------------- | --------------------------------------------------- |
+| ![CLI start screen](Report/algoatlas.png) | ![Synthetic generator flow](Report/databasegen.png) |
+
+| Data checks & preprocessing                | Metrics & confusion matrix            |
+| ------------------------------------------ | ------------------------------------- |
+| ![Dataset validation](Report/datasnap.png) | ![Perceptron report](Report/algo.png) |
