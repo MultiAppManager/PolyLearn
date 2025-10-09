@@ -15,13 +15,19 @@ PolyLearn is a hands-on Java CLI that helps you explore simple machine-learning 
 ## Quick Start
 
 ```bash
-# From the project root
+# Preferred: use Gradle for build + run
+gradle run
+
+# Execute the JUnit test suite
+gradle test
+
+# Manual fallback if you prefer raw javac
 mkdir bin
 javac -d bin src\*.java
 java -cp bin Main
 ```
 
-Requirements: Java 17+, ~250 MB free disk, and (optionally) a terminal with ANSI colour support for the neon theme.
+Requirements: Java 17+, ~250 MB free disk, and (optionally) a terminal with ANSI colour support for the neon theme. If you do not yet have Gradle, install it or generate the wrapper via `gradle wrapper` and then run `./gradlew` / `gradlew.bat` instead of `gradle`.
 
 ---
 
@@ -83,10 +89,18 @@ Use the JSON + SVG bundle to build slide decks or store experiment audit trails.
 │   └── RunLogger.java          # JSON logging
 ├── data/                       # place datasets here (ignored by git)
 ├── artifacts/                  # generated logs + plots
+├── build.gradle                # Gradle build + dependency management
 ├── docs/TECHNICAL_GUIDE.md     # extended documentation
 ├── Report/                     # presentation assets and screenshots
 └── README.md
 ```
+
+---
+
+## Automation
+
+- `gradle test` keeps regression checks fast and local.
+- GitHub Actions workflow (`.github/workflows/ci.yml`) runs the Gradle build and test matrix on every push and pull request to enforce green builds.
 
 ---
 

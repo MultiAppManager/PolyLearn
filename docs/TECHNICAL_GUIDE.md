@@ -166,4 +166,14 @@ Where $n$ = samples, $d$ = raw dimensions, $d'$ = expanded dimensions, $K$ = cla
 
 ---
 
+## 13. Build, testing, and CI
+
+- **Gradle project:** `build.gradle` configures Java 17, the application entry point, and JUnit 5 with `gradle run` / `gradle test` as the primary commands. Source sets are mapped to the existing `src/` tree so no refactor was required.
+- **Automated tests:** The `src/test/java` suite covers data loading, normalisation behaviour, perceptron convergence on a separable dataset, and JSON logging of runs.
+- **Continuous integration:** `.github/workflows/ci.yml` installs Temurin JDK 17, provisions Gradle 8.7, and executes `gradle build` with stack traces enabled on every push or pull request targeting `main`.
+
+Install Gradle locally or generate the wrapper (`gradle wrapper`) to keep command parity with the CI pipeline.
+
+---
+
 Refer back to this guide whenever you need implementation details, tuning advice, or screenshots for documentation.
