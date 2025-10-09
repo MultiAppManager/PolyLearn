@@ -1,7 +1,7 @@
 # PolyLearn
 
 > **machine learning platform for linear classification**  
-> From interactive training to REST API deployment in minutes ⚡
+> From interactive training to REST API deployment in minutes
 
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/KushalLimbasiya/PolyLearn)
 [![Java](https://img.shields.io/badge/Java-17%2B-orange)](https://www.oracle.com/java/)
@@ -14,24 +14,24 @@ Perfect for **students** learning ML fundamentals, **data scientists** prototypi
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
-- [Key Features](#-key-features)
-- [Quick Start](#-quick-start)
-- [Use Cases](#-use-cases)
-- [Complete Workflow](#-complete-workflow)
-- [Technical Features](#-technical-features)
+- [Key Features](#key-features)
+- [Quick Start](#quick-start)
+- [Use Cases](#use-cases)
+- [Complete Workflow](#complete-workflow)
+- [Technical Features](#technical-features)
 - [Project Structure](#project-structure)
-- [Production Features](#-production-features)
-  - [REST API Server](#-rest-api-server)
-  - [Model Persistence](#-model-persistence)
-  - [Batch Processing](#-batch-processing)
-  - [Docker Deployment](#-docker-deployment)
-- [Testing & CI/CD](#-testing--cicd)
-- [Screenshots](#-screenshots)
-- [Contributing](#-contributing)
-- [Project Stats](#-project-stats)
-- [License](#-license)
+- [Production Features](#production-features)
+  - [REST API Server](#rest-api-server)
+  - [Model Persistence](#model-persistence)
+  - [Batch Processing](#batch-processing)
+  - [Docker Deployment](#docker-deployment)
+- [Testing & CI/CD](#testing--cicd)
+- [Screenshots](#screenshots)
+- [Contributing](#contributing)
+- [Project Stats](#project-stats)
+- [License](#license)
 
 ---
 
@@ -43,22 +43,22 @@ Perfect for **students** learning ML fundamentals, **data scientists** prototypi
 
 ---
 
-## ✨ Key Features
+## Key Features
 
-- **🎯 Interactive CLI** - Train models with guided workflows, real-time feedback, and colorful visualizations
-- **💾 Model Persistence** - Save/load trained models with full normalization metadata and preprocessing state
-- **📦 Batch Processing** - Process thousands of samples via CSV with error tracking and confidence scores
-- **🚀 REST API** - Production-ready HTTP endpoints for training, prediction, and model management
-- **🐳 Docker Ready** - One-command deployment with Docker Compose
-- **📊 Rich Visualization** - Export SVG decision boundaries and confusion matrices
-- **🧪 Data Quality** - Automatic validation, outlier detection, and duplicate checking
-- **⚙️ Feature Engineering** - Quadratic expansion and radial basis transformations
-- **📝 Comprehensive Logging** - JSON audit trails for every training run
-- **✅ Test Coverage** - Full JUnit test suite with CI/CD automation
+- **Interactive CLI** - Train models with guided workflows, real-time feedback, and colorful visualizations
+- **Model Persistence** - Save/load trained models with full normalization metadata and preprocessing state
+- **Batch Processing** - Process thousands of samples via CSV with error tracking and confidence scores
+- **REST API** - Production-ready HTTP endpoints for training, prediction, and model management
+- **Docker Ready** - One-command deployment with Docker Compose
+- **Rich Visualization** - Export SVG decision boundaries and confusion matrices
+- **Data Quality** - Automatic validation, outlier detection, and duplicate checking
+- **Feature Engineering** - Quadratic expansion and radial basis transformations
+- **Comprehensive Logging** - JSON audit trails for every training run
+- **Test Coverage** - Full JUnit test suite with CI/CD automation
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -120,7 +120,7 @@ Requirements: Java 17+, ~250 MB free disk, and (optionally) a terminal with AN
 
 ---
 
-## 💡 Use Cases
+## Use Cases
 
 | Scenario                  | Solution                                      |
 | ------------------------- | --------------------------------------------- |
@@ -134,36 +134,36 @@ Requirements: Java 17+, ~250 MB free disk, and (optionally) a terminal with AN
 
 ---
 
-## 🎯 Complete Workflow
+## Complete Workflow
 
 ### Interactive Training Session
 
 ```
-1. 🎨 Visual mode          → Choose colored or plain output
-2. 📊 Dataset selection    → Load files or generate synthetic data
-3. 🔍 Quality checks       → Validate, detect outliers, check duplicates
-4. ⚙️  Preprocessing        → Normalize (Min-Max, Z-Score) + Feature expansion
-5. 🧠 Model training       → Perceptron with momentum and adaptive learning
-6. 📈 Results analysis     → Accuracy, F1, confusion matrix, weight visualization
-7. 💾 Model persistence    → Save trained model with full metadata
-8. 📦 Batch prediction     → Process CSV files with saved models
-9. 📑 Export artifacts     → SVG plots + JSON logs for documentation
+1. Visual mode          → Choose colored or plain output
+2. Dataset selection    → Load files or generate synthetic data
+3. Quality checks       → Validate, detect outliers, check duplicates
+4. Preprocessing        → Normalize (Min-Max, Z-Score) + Feature expansion
+5. Model training       → Perceptron with momentum and adaptive learning
+6. Results analysis     → Accuracy, F1, confusion matrix, weight visualization
+7. Model persistence    → Save trained model with full metadata
+8. Batch prediction     → Process CSV files with saved models
+9. Export artifacts     → SVG plots + JSON logs for documentation
 ```
 
 ### Production API Workflow
 
 ```
-1. 🚀 Deploy API           → docker-compose up -d
-2. 📤 Upload dataset       → POST /api/train
-3. 🎯 Single predictions   → POST /api/predict/{modelId}
-4. 📊 Batch processing     → POST /api/predict-batch/{modelId}
-5. 📋 List models          → GET /api/models
-6. 💓 Health monitoring    → GET /health
+1. Deploy API           → docker-compose up -d
+2. Upload dataset       → POST /api/train
+3. Single predictions   → POST /api/predict/{modelId}
+4. Batch processing     → POST /api/predict-batch/{modelId}
+5. List models          → GET /api/models
+6. Health monitoring    → GET /health
 ```
 
 ---
 
-## 🧠 Technical Features
+## Technical Features
 
 ### Algorithms
 
@@ -222,9 +222,9 @@ PolyLearn/
 
 ---
 
-## 🚀 Production Features
+## Production Features
 
-### 🌐 REST API Server
+### REST API Server
 
 Deploy as a microservice with comprehensive HTTP endpoints:
 
@@ -247,7 +247,7 @@ docker-compose up -d
 - `GET /health` - Service health check
 - `GET /metrics` - Performance metrics
 
-### 💾 Model Persistence
+### Model Persistence
 
 Save and load trained models with complete reproducibility:
 
@@ -265,7 +265,7 @@ java -cp build/libs/PolyLearn.jar ModelSerializer predict my-model "1.5,2.3"
 
 **Model files include:** Weights, biases, normalization parameters, feature expansion config, class labels
 
-### 📦 Batch Processing
+### Batch Processing
 
 High-performance CSV processing with error tracking:
 
@@ -285,7 +285,7 @@ java -cp build/libs/PolyLearn.jar BatchPredictor \
 
 **Features:** Stream processing, error logging, confidence scores, progress tracking
 
-### 🐳 Docker Deployment
+### Docker Deployment
 
 Production-ready containerization:
 
@@ -308,7 +308,7 @@ docker run -d -p 8080:8080 \
 
 ---
 
-## 🧪 Testing & CI/CD
+## Testing & CI/CD
 
 ```bash
 # Run test suite
@@ -323,15 +323,15 @@ gradle test --info
 
 **Test Coverage:**
 
-- ✅ Dataset loading and validation
-- ✅ Normalization strategies
-- ✅ Perceptron training and prediction
-- ✅ Model serialization/deserialization
-- ✅ Run logging and artifact generation
+- Dataset loading and validation
+- Normalization strategies
+- Perceptron training and prediction
+- Model serialization/deserialization
+- Run logging and artifact generation
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request. For major changes:
 
@@ -352,7 +352,7 @@ gradle test
 
 ---
 
-## 📊 Project Stats
+## Project Stats
 
 - **Source Files:** 16 Java classes + 5 test classes
 - **Test Coverage:** Full JUnit 5 suite with CI/CD automation
@@ -364,13 +364,13 @@ gradle test
 
 ---
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ---
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - Inspired by classic perceptron algorithms and modern MLOps practices
 - Built with Java, Gradle, Javalin, and Docker
@@ -378,7 +378,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-## 📸 Screenshots
+## Screenshots
 
 ### Interactive CLI Experience
 
@@ -394,17 +394,17 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ---
 
-## ⭐ Star This Repository
+## Star This Repository
 
-If you find PolyLearn useful, please consider giving it a star! ⭐
+If you find PolyLearn useful, please consider giving it a star!
 
 It helps others discover the project and motivates continued development.
 
-**[⭐ Star on GitHub](https://github.com/KushalLimbasiya/PolyLearn)**
+**[Star on GitHub](https://github.com/KushalLimbasiya/PolyLearn)**
 
 ---
 
-## 📬 Contact & Support
+## Contact & Support
 
 - **Issues:** [GitHub Issues](https://github.com/KushalLimbasiya/PolyLearn/issues)
 - **Discussions:** [GitHub Discussions](https://github.com/KushalLimbasiya/PolyLearn/discussions)
@@ -414,8 +414,8 @@ It helps others discover the project and motivates continued development.
 
 <div align="center">
 
-**Made with ❤️ for the ML community**
+**Made with care for the ML community**
 
-[⬆ Back to Top](#polylearn)
+[Back to Top](#polylearn)
 
 </div>
