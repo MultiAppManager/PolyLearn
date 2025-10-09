@@ -1,0 +1,44 @@
+# Build artifacts
+build/
+bin/
+build_temp/
+.gradle/
+*.class
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Generated artifacts
+artifacts/logs/
+artifacts/plots/
+artifacts/models/
+
+# Documentation (exclude from git)
+docs/
+
+# Data files (optional - uncomment to track datasets)
+# data/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Logs
+*.log
+
+# Temporary files
+tmp/
+temp/
+*.tmp
