@@ -25,7 +25,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1
 
 # Run API server
-CMD ["java", "-jar", "app.jar", "io.javalin.Javalin"]
+CMD ["java", "-cp", "app.jar", "ApiServer"]
 
-# Alternative: Run CLI (override CMD)
+# Alternative: Run CLI (override CMD with: docker run -it <image> java -cp app.jar Main)
 # docker run -it polylearn java -cp app.jar Main
