@@ -1,0 +1,50 @@
+{
+  "runId": "20251009-111058",
+  "timestamp": "20251009-111058",
+  "datasetLabel": "Synthetic:LINEAR_SEPARABLE",
+  "datasetSource": "LINEAR_SEPARABLE (seed=1759988435438)",
+  "synthetic": true,
+  "samples": 300,
+  "dimensions": 2,
+  "validation": {
+    "duplicates": 0,
+    "zeroVarianceAxes": [],
+    "mins": [-9.98407719, -10.69297513],
+    "maxs": [9.94631241, 11.21960727],
+    "means": [0.14923796, 0.14518962],
+    "stdDevs": [5.79330416, 5.16108681],
+    "outliersPerAxis": [0, 0],
+    "warnings": []
+  },
+  "normalization": {
+    "strategy": "MIN_MAX",
+    "means": [0.14923796, 0.14518962],
+    "stdDevs": [5.79330416, 5.16108681],
+    "mins": [-9.98407719, -10.69297513],
+    "maxs": [9.94631241, 11.21960727]
+  },
+  "training": {
+    "learningRate": 0.00010000,
+    "maxEpochs": 40000,
+    "adaptiveLearningRate": false,
+    "decay": 0.00000000,
+    "momentum": 0.00000000,
+    "featureExpansion": "QUADRATIC"
+  },
+  "linearRegression": {
+    "slope": 0.73189412,
+    "intercept": 0.12248833,
+    "meanX": 0.50843538,
+    "meanY": 0.49460920,
+    "segmentLength": 0.63006386
+  },
+  "perceptron": {
+    "accuracy": 0.99666667,
+    "macroF1": 0.99666663,
+    "labels": ["A", "B"],
+    "precisionByLabel": [1.00000000, 0.99337748],
+    "recallByLabel": [0.99333333, 1.00000000],
+    "f1ByLabel": [0.99665552, 0.99667774],
+    "confusionMatrix": [[149, 1], [0, 150]]
+  }
+}

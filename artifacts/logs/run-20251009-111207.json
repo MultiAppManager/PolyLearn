@@ -1,0 +1,50 @@
+{
+  "runId": "20251009-111207",
+  "timestamp": "20251009-111207",
+  "datasetLabel": "Synthetic:CONCENTRIC_RINGS",
+  "datasetSource": "CONCENTRIC_RINGS (seed=1759988513382)",
+  "synthetic": true,
+  "samples": 300,
+  "dimensions": 2,
+  "validation": {
+    "duplicates": 0,
+    "zeroVarianceAxes": [],
+    "mins": [-5.50724581, -6.28746467],
+    "maxs": [5.76193477, 5.24100464],
+    "means": [0.10291267, -0.04003958],
+    "stdDevs": [2.72721187, 2.69956499],
+    "outliersPerAxis": [0, 0],
+    "warnings": []
+  },
+  "normalization": {
+    "strategy": "MIN_MAX",
+    "means": [0.10291267, -0.04003958],
+    "stdDevs": [2.72721187, 2.69956499],
+    "mins": [-5.50724581, -6.28746467],
+    "maxs": [5.76193477, 5.24100464]
+  },
+  "training": {
+    "learningRate": 0.00010000,
+    "maxEpochs": 40000,
+    "adaptiveLearningRate": false,
+    "decay": 0.00000000,
+    "momentum": 0.00000000,
+    "featureExpansion": "QUADRATIC"
+  },
+  "linearRegression": {
+    "slope": -0.05218368,
+    "intercept": 0.56789150,
+    "meanX": 0.49783198,
+    "meanY": 0.54191280,
+    "segmentLength": 0.49850935
+  },
+  "perceptron": {
+    "accuracy": 1.00000000,
+    "macroF1": 1.00000000,
+    "labels": ["INNER", "OUTER"],
+    "precisionByLabel": [1.00000000, 1.00000000],
+    "recallByLabel": [1.00000000, 1.00000000],
+    "f1ByLabel": [1.00000000, 1.00000000],
+    "confusionMatrix": [[150, 0], [0, 150]]
+  }
+}

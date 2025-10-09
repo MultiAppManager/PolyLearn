@@ -1,0 +1,50 @@
+{
+  "runId": "20251009-105415",
+  "timestamp": "20251009-105415",
+  "datasetLabel": "lineClass2.txt",
+  "datasetSource": "d:\\data\\windows\\Downloads\\AI-Projects-master\\Perceptron_LinearCategoriser\\Rebuild\\data\\lineClass2.txt",
+  "synthetic": false,
+  "samples": 15,
+  "dimensions": 2,
+  "validation": {
+    "duplicates": 1,
+    "zeroVarianceAxes": [],
+    "mins": [-20.00000000, -40.00000000],
+    "maxs": [43.00000000, 18.00000000],
+    "means": [4.40000000, 1.06666667],
+    "stdDevs": [13.76856323, 14.48432103],
+    "outliersPerAxis": [0, 0],
+    "warnings": ["1 duplicate samples detected"]
+  },
+  "normalization": {
+    "strategy": "Z_SCORE",
+    "means": [4.40000000, 1.06666667],
+    "stdDevs": [13.76856323, 14.48432103],
+    "mins": [-20.00000000, -40.00000000],
+    "maxs": [43.00000000, 18.00000000]
+  },
+  "training": {
+    "learningRate": 0.00010000,
+    "maxEpochs": 171600,
+    "adaptiveLearningRate": false,
+    "decay": 0.00000000,
+    "momentum": 0.00000000,
+    "featureExpansion": "RADIAL_BASIS"
+  },
+  "linearRegression": {
+    "slope": 0.62164367,
+    "intercept": -0.00000000,
+    "meanX": 0.00000000,
+    "meanY": -0.00000000,
+    "segmentLength": 0.00000000
+  },
+  "perceptron": {
+    "accuracy": 0.93333333,
+    "macroF1": 0.92822967,
+    "labels": ["A", "B"],
+    "precisionByLabel": [0.90000000, 1.00000000],
+    "recallByLabel": [1.00000000, 0.83333333],
+    "f1ByLabel": [0.94736842, 0.90909091],
+    "confusionMatrix": [[9, 0], [1, 5]]
+  }
+}

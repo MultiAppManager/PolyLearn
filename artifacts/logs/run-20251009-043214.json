@@ -1,0 +1,52 @@
+{
+  "runId": "20251009-043214",
+  "timestamp": "20251009-043214",
+  "datasetLabel": "lineClassLarge.txt",
+  "datasetSource": "d:\\data\\windows\\Downloads\\AI-Projects-master\\Perceptron_LinearCategoriser\\Rebuild\\data\\lineClassLarge.txt",
+  "synthetic": false,
+  "samples": 40,
+  "dimensions": 2,
+  "validation": {
+    "duplicates": 0,
+    "zeroVarianceAxes": [],
+    "mins": [-9.00000000, -11.00000000],
+    "maxs": [11.50000000, 10.80000000],
+    "means": [1.66750000, -0.34000000],
+    "stdDevs": [5.89480227, 7.09802085],
+    "outliersPerAxis": [0, 0],
+    "warnings": []
+  },
+  "normalization": {
+    "strategy": "MIN_MAX",
+    "means": [1.66750000, -0.34000000],
+    "stdDevs": [5.89480227, 7.09802085],
+    "mins": [-9.00000000, -11.00000000],
+    "maxs": [11.50000000, 10.80000000]
+  },
+  "training": {
+    "learningRate": 0.00010000,
+    "maxEpochs": 40000,
+    "adaptiveLearningRate": false,
+    "decay": 0.00000000,
+    "momentum": 0.00000000,
+    "featureExpansion": "QUADRATIC"
+  },
+  "linearRegression": {
+    "slope": -0.87569182,
+    "intercept": 0.94467095,
+    "meanX": 0.52036585,
+    "meanY": 0.48899083,
+    "segmentLength": 0.69168273
+  },
+  "perceptron": {
+    "accuracy": 1.00000000,
+    "macroF1": 1.00000000,
+    "labels": ["A", "B"],
+    "precisionByLabel": [1.00000000, 1.00000000],
+    "recallByLabel": [1.00000000, 1.00000000],
+    "f1ByLabel": [1.00000000, 1.00000000],
+    "confusionMatrix": [[20, 0], [0, 20]]
+  }
+,
+  "plotPath": "artifacts\\plots\\lineClassLarge.txt_20251009-043214.svg"
+}

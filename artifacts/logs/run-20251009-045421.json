@@ -1,0 +1,52 @@
+{
+  "runId": "20251009-045421",
+  "timestamp": "20251009-045421",
+  "datasetLabel": "lineClassComplex.txt",
+  "datasetSource": "d:\\data\\windows\\Downloads\\AI-Projects-master\\Perceptron_LinearCategoriser\\Rebuild\\data\\lineClassComplex.txt",
+  "synthetic": false,
+  "samples": 1120,
+  "dimensions": 2,
+  "validation": {
+    "duplicates": 0,
+    "zeroVarianceAxes": [],
+    "mins": [-14.71250000, -14.78398000],
+    "maxs": [14.99699000, 14.73210000],
+    "means": [0.22553266, 0.33227422],
+    "stdDevs": [4.25680978, 4.73022025],
+    "outliersPerAxis": [9, 8],
+    "warnings": ["Axis 1 has 9 potential outliers", "Axis 2 has 8 potential outliers"]
+  },
+  "normalization": {
+    "strategy": "MIN_MAX",
+    "means": [0.22553266, 0.33227422],
+    "stdDevs": [4.25680978, 4.73022025],
+    "mins": [-14.71250000, -14.78398000],
+    "maxs": [14.99699000, 14.73210000]
+  },
+  "training": {
+    "learningRate": 0.00010000,
+    "maxEpochs": 40000,
+    "adaptiveLearningRate": false,
+    "decay": 0.00000000,
+    "momentum": 0.00000000,
+    "featureExpansion": "RADIAL_BASIS"
+  },
+  "linearRegression": {
+    "slope": -0.52357864,
+    "intercept": 0.77539336,
+    "meanX": 0.50280340,
+    "meanY": 0.51213624,
+    "segmentLength": 0.56755226
+  },
+  "perceptron": {
+    "accuracy": 0.82232143,
+    "macroF1": 0.82210573,
+    "labels": ["B", "A"],
+    "precisionByLabel": [0.80133556, 0.84644914],
+    "recallByLabel": [0.85714286, 0.78750000],
+    "f1ByLabel": [0.82830026, 0.81591119],
+    "confusionMatrix": [[480, 80], [119, 441]]
+  }
+,
+  "plotPath": "artifacts\\plots\\lineClassComplex.txt_20251009-045421.svg"
+}
