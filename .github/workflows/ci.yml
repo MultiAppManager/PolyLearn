@@ -27,3 +27,13 @@ jobs:
 
       - name: Build and test
         run: gradle build --stacktrace
+
+      - name: Build Docker image
+        run: docker build -t polylearn:${{ github.sha }} .
+
+      - name: Test Docker image
+        run: |
+          docker run -d --name test-api -p 8080:8080 polylearn:${{ github.sha }}
+          sleep 10
+          curl -f http://localhost:8080/health || exit 1
+          docker stop test-api

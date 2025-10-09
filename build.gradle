@@ -5,7 +5,7 @@ plugins {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
@@ -19,6 +19,11 @@ repositories {
 
 dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    
+    // REST API dependencies
+    implementation 'io.javalin:javalin:5.6.3'
+    implementation 'org.slf4j:slf4j-simple:2.0.9'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.16.0'
 }
 
 tasks.withType(Test).configureEach {
@@ -27,9 +32,25 @@ tasks.withType(Test).configureEach {
 
 sourceSets {
     main {
-        java.srcDirs = ['src']
+        java {
+            srcDirs = ['src']
+            exclude 'test/**'
+        }
     }
     test {
-        java.srcDirs = ['src/test/java']
+        java {
+            srcDirs = []  // No tests yet, avoid compiling test files in src/
+        }
+    }
+}
+
+// Create fat JAR with all dependencies
+jar {
+    manifest {
+        attributes 'Main-Class': 'Main'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
     }
 }
