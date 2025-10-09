@@ -442,6 +442,10 @@ public final class Perceptron {
         return List.copyOf(labels);
     }
 
+    public TrainingConfig config() {
+        return config;
+    }
+
     public TrainingConfig trainingConfig() {
         return config;
     }

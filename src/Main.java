@@ -251,11 +251,14 @@ public final class Main {
             Util.section("next");
             System.out.println(" 1) export svg plot");
             System.out.println(" 2) open run log path");
-            System.out.println(" 3) rerun with tweaks");
+            System.out.println(" 3) save model (persistence)");
+            System.out.println(" 4) load & predict with saved model");
+            System.out.println(" 5) batch predict from CSV");
+            System.out.println(" 6) rerun with tweaks");
             System.out.println(" 0) exit to datasets");
-            String choice = Util.readLine("choose [3]: ").trim();
+            String choice = Util.readLine("choose [6]: ").trim();
             if (choice.isEmpty()) {
-                choice = "3";
+                choice = "6";
             }
             switch (choice) {
                 case "1":
@@ -281,11 +284,20 @@ public final class Main {
                     }
                     break;
                 case "3":
+                    handleModelSave(perceptron, dataset, datasetLabel, normalization, expansion);
+                    break;
+                case "4":
+                    handleModelLoad();
+                    break;
+                case "5":
+                    handleBatchPredict();
+                    break;
+                case "6":
                     return true;
                 case "0":
                     return false;
                 default:
-                    System.out.println("Unknown option. Please choose 0, 1, 2, or 3.");
+                    System.out.println("Unknown option. Please choose 0-6.");
             }
         }
         return false;
@@ -574,6 +586,227 @@ public final class Main {
             } catch (NumberFormatException ex) {
                     System.out.println("not a valid long -> try again.");
             }
+        }
+    }
+
+    /**
+     * Handle model saving workflow
+     */
+    private static void handleModelSave(Perceptron perceptron, Dataset originalDataset, 
+                                       String datasetLabel, DataNormalization.Strategy normStrategy,
+                                       FeatureEngineering.Expansion expansion) {
+        System.out.println();
+        Util.section("save model");
+        
+        String defaultId = "model-" + System.currentTimeMillis();
+        String modelId = Util.readLine("Model ID [" + defaultId + "]: ").trim();
+        if (modelId.isEmpty()) {
+            modelId = defaultId;
+        }
+
+        try {
+            // Apply normalization to get the normalized dataset for saving
+            DataNormalization.Result normResult = DataNormalization.apply(originalDataset, normStrategy);
+            
+            ModelSerializer.SaveResult result = ModelSerializer.saveModel(
+                    perceptron,
+                    datasetLabel,
+                    originalDataset.size(),
+                    originalDataset.dimensions(),
+                    normResult,
+                    modelId
+            );
+
+            System.out.println();
+            System.out.println(Util.colourize("✅ Model saved successfully!", "green"));
+            System.out.println(Util.colourize("   Model ID: " + result.modelId(), "cyan"));
+            System.out.println(Util.colourize("   Path: " + result.path(), "cyan"));
+            System.out.println(Util.colourize("   Accuracy: " + String.format("%.2f%%", perceptron.accuracy() * 100), "cyan"));
+            System.out.println(Util.colourize("   Macro F1: " + String.format("%.4f", perceptron.macroF1()), "cyan"));
+        } catch (IOException e) {
+            System.out.println(Util.colourize("❌ Failed to save model: " + e.getMessage(), "red"));
+        }
+    }
+
+    /**
+     * Handle model loading and prediction workflow
+     */
+    private static void handleModelLoad() {
+        System.out.println();
+        Util.section("load model");
+
+        try {
+            // List available models
+            List<Path> models = ModelSerializer.listModels();
+            if (models.isEmpty()) {
+                System.out.println(Util.colourize("No saved models found in artifacts/models/", "yellow"));
+                return;
+            }
+
+            System.out.println("Available models:");
+            for (int i = 0; i < models.size(); i++) {
+                String filename = models.get(i).getFileName().toString();
+                String modelId = filename.substring(0, filename.length() - 5); // Remove .json
+                System.out.printf(" %d) %s%n", i + 1, modelId);
+            }
+
+            String input = Util.readLine("Select model number or enter model ID: ").trim();
+            String modelId;
+
+            try {
+                int index = Integer.parseInt(input) - 1;
+                if (index >= 0 && index < models.size()) {
+                    String filename = models.get(index).getFileName().toString();
+                    modelId = filename.substring(0, filename.length() - 5);
+                } else {
+                    modelId = input;
+                }
+            } catch (NumberFormatException e) {
+                modelId = input;
+            }
+
+            // Load the model
+            ModelSerializer.SerializedModel model = ModelSerializer.loadModel(modelId);
+
+            System.out.println();
+            System.out.println(Util.colourize("📊 Model Information:", "cyan"));
+            System.out.println("   Model ID: " + model.modelId());
+            System.out.println("   Timestamp: " + model.timestamp());
+            System.out.println("   Dataset: " + model.datasetLabel());
+            System.out.println("   Samples: " + model.samples());
+            System.out.println("   Dimensions: " + model.dimensions());
+            System.out.println("   Labels: " + model.labels());
+            System.out.println("   Accuracy: " + String.format("%.2f%%", model.accuracy() * 100));
+            System.out.println("   Macro F1: " + String.format("%.4f", model.macroF1()));
+            System.out.println("   Normalization: " + model.normalization());
+            System.out.println("   Expansion: " + model.expansion());
+
+            // Ask if user wants to make predictions
+            System.out.println();
+            boolean wantPredict = promptBoolean("Make a prediction?", true);
+            if (wantPredict) {
+                while (true) {
+                    System.out.println();
+                    String featuresStr = Util.readLine(
+                            "Enter " + model.dimensions() + " feature values (comma-separated) or 'back': ").trim();
+                    
+                    if (featuresStr.equalsIgnoreCase("back")) {
+                        break;
+                    }
+
+                    try {
+                        String[] parts = featuresStr.split(",");
+                        if (parts.length != model.dimensions()) {
+                            System.out.println(Util.colourize(
+                                    "❌ Expected " + model.dimensions() + " features, got " + parts.length, "red"));
+                            continue;
+                        }
+
+                        double[] features = new double[parts.length];
+                        for (int i = 0; i < parts.length; i++) {
+                            features[i] = Double.parseDouble(parts[i].trim());
+                        }
+
+                        String prediction = ModelSerializer.predict(model, features);
+                        System.out.println(Util.colourize("🔮 Predicted class: " + prediction, "green"));
+
+                    } catch (NumberFormatException e) {
+                        System.out.println(Util.colourize("❌ Invalid number format: " + e.getMessage(), "red"));
+                    } catch (Exception e) {
+                        System.out.println(Util.colourize("❌ Prediction failed: " + e.getMessage(), "red"));
+                    }
+                }
+            }
+
+        } catch (IOException e) {
+            System.out.println(Util.colourize("❌ Failed to load model: " + e.getMessage(), "red"));
+        }
+    }
+
+    /**
+     * Handle batch prediction workflow
+     */
+    private static void handleBatchPredict() {
+        System.out.println();
+        Util.section("batch prediction");
+
+        try {
+            // List available models
+            List<Path> models = ModelSerializer.listModels();
+            if (models.isEmpty()) {
+                System.out.println(Util.colourize("No saved models found in artifacts/models/", "yellow"));
+                return;
+            }
+
+            System.out.println("Available models:");
+            for (int i = 0; i < models.size(); i++) {
+                String filename = models.get(i).getFileName().toString();
+                String modelId = filename.substring(0, filename.length() - 5);
+                System.out.printf(" %d) %s%n", i + 1, modelId);
+            }
+
+            String input = Util.readLine("Select model number or enter model ID: ").trim();
+            String modelId;
+
+            try {
+                int index = Integer.parseInt(input) - 1;
+                if (index >= 0 && index < models.size()) {
+                    String filename = models.get(index).getFileName().toString();
+                    modelId = filename.substring(0, filename.length() - 5);
+                } else {
+                    modelId = input;
+                }
+            } catch (NumberFormatException e) {
+                modelId = input;
+            }
+
+            // Get input CSV path
+            String inputPath = Util.readLine("Input CSV file path: ").trim();
+            if (inputPath.isEmpty()) {
+                System.out.println(Util.colourize("❌ Input path required", "red"));
+                return;
+            }
+
+            // Get output CSV path
+            String defaultOutput = inputPath.replace(".csv", "_predictions.csv");
+            String outputPath = Util.readLine("Output CSV file path [" + defaultOutput + "]: ").trim();
+            if (outputPath.isEmpty()) {
+                outputPath = defaultOutput;
+            }
+
+            // Load model
+            ModelSerializer.SerializedModel model = ModelSerializer.loadModel(modelId);
+            System.out.println();
+            System.out.println(Util.colourize("📊 Using model: " + model.modelId(), "cyan"));
+            System.out.println("   Dimensions: " + model.dimensions());
+            System.out.println("   Labels: " + model.labels());
+
+            // Run batch prediction
+            System.out.println();
+            System.out.println(Util.colourize("🔄 Processing batch predictions...", "yellow"));
+            
+            BatchPredictor.Result result = BatchPredictor.predict(model, 
+                    Paths.get(inputPath), 
+                    Paths.get(outputPath));
+
+            System.out.println();
+            System.out.println(Util.colourize("✅ Batch prediction complete!", "green"));
+            System.out.println(Util.colourize("   Processed: " + result.totalRows() + " rows", "cyan"));
+            System.out.println(Util.colourize("   Successful: " + result.successfulPredictions(), "cyan"));
+            System.out.println(Util.colourize("   Errors: " + result.errorCount(), "cyan"));
+            System.out.println(Util.colourize("   Output: " + result.outputPath(), "cyan"));
+
+            if (result.errorCount() > 0) {
+                System.out.println();
+                System.out.println(Util.colourize("⚠️  Errors encountered:", "yellow"));
+                result.errors().forEach(error -> 
+                        System.out.println("   Row " + error.row() + ": " + error.message()));
+            }
+
+        } catch (IOException e) {
+            System.out.println(Util.colourize("❌ Batch prediction failed: " + e.getMessage(), "red"));
+        } catch (Exception e) {
+            System.out.println(Util.colourize("❌ Error: " + e.getMessage(), "red"));
         }
     }
 }

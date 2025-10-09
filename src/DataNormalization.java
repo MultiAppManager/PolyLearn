@@ -21,12 +21,19 @@ public final class DataNormalization {
         }
     }
 
+    public record Stats(double[] means, double[] stdDevs, double[] mins, double[] maxs) {
+    }
+
     public record Result(Dataset dataset,
                          Strategy strategy,
                          double[] means,
                          double[] stdDevs,
                          double[] mins,
                          double[] maxs) {
+        
+        public Stats stats() {
+            return new Stats(means, stdDevs, mins, maxs);
+        }
     }
 
     public static Result apply(Dataset dataset, Strategy strategy) {

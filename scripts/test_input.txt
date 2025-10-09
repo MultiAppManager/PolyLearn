@@ -1,0 +1,13 @@
+1
+2
+data\lineClass1.txt
+1
+1
+0.01
+50
+n
+0
+3
+test-cli-model
+0
+0
