@@ -62,8 +62,8 @@ Perfect for **students** learning ML fundamentals, **data scientists** prototypi
 
 ### Prerequisites
 
-- **Java 17+** (tested on Java 25)
-- **Gradle 9+** (or use included wrapper)
+- **Java 21+** (tested on Java 21 and 25)
+- **Gradle 8.11+** (or use included wrapper)
 - **250 MB** free disk space
 
 ### Installation

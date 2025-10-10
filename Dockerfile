@@ -1,14 +1,14 @@
 # Multi-stage build for PolyLearn REST API
 
 # Stage 1: Build
-FROM gradle:8.7-jdk17 AS build
+FROM gradle:8.11-jdk21 AS build
 WORKDIR /app
 COPY build.gradle settings.gradle ./
 COPY src ./src
 RUN gradle build --no-daemon -x test
 
 # Stage 2: Runtime
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 # Copy compiled application
