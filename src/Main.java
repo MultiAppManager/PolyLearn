@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -629,184 +630,434 @@ public final class Main {
     }
 
     /**
-     * Handle model loading and prediction workflow
+     * Handle model loading and prediction workflow - IMPROVED VERSION
      */
     private static void handleModelLoad() {
         System.out.println();
         Util.section("load model");
 
         try {
-            // List available models
+            // List available models with enhanced info
             List<Path> models = ModelSerializer.listModels();
             if (models.isEmpty()) {
                 System.out.println(Util.colourize("No saved models found in artifacts/models/", "yellow"));
+                System.out.println(Util.colourize("Tip: Train and save a model first (option 3 in previous menu)", "cyan"));
                 return;
             }
 
-            System.out.println("Available models:");
+            System.out.println(Util.colourize("Available models:", "cyan"));
+            System.out.println();
+            
+            // Load and display model info for each
+            List<ModelSerializer.SerializedModel> loadedModels = new ArrayList<>();
             for (int i = 0; i < models.size(); i++) {
-                String filename = models.get(i).getFileName().toString();
-                String modelId = filename.substring(0, filename.length() - 5); // Remove .json
-                System.out.printf(" %d) %s%n", i + 1, modelId);
+                try {
+                    String filename = models.get(i).getFileName().toString();
+                    String modelId = filename.substring(0, filename.length() - 5);
+                    ModelSerializer.SerializedModel model = ModelSerializer.loadModel(modelId);
+                    loadedModels.add(model);
+                    
+                    System.out.printf(" %d) %s%n", i + 1, Util.colourize(modelId, "green"));
+                    System.out.println("    Dataset: " + model.datasetLabel() + " | Samples: " + model.samples() + " | Dims: " + model.dimensions());
+                    System.out.println("    Accuracy: " + String.format("%.2f%%", model.accuracy() * 100) + 
+                                     " | F1: " + String.format("%.4f", model.macroF1()));
+                    System.out.println("    Labels: " + model.labels());
+                    System.out.println("    Created: " + model.timestamp());
+                    System.out.println();
+                } catch (IOException e) {
+                    System.out.println(Util.colourize(" " + (i + 1) + ") [Error loading model]", "red"));
+                }
             }
 
-            String input = Util.readLine("Select model number or enter model ID: ").trim();
-            String modelId;
-
+            String input = Util.readLine("Select model number [1]: ").trim();
+            if (input.isEmpty()) {
+                input = "1";
+            }
+            
+            ModelSerializer.SerializedModel model;
             try {
                 int index = Integer.parseInt(input) - 1;
-                if (index >= 0 && index < models.size()) {
-                    String filename = models.get(index).getFileName().toString();
-                    modelId = filename.substring(0, filename.length() - 5);
+                if (index >= 0 && index < loadedModels.size()) {
+                    model = loadedModels.get(index);
                 } else {
-                    modelId = input;
+                    System.out.println(Util.colourize("Invalid selection", "red"));
+                    return;
                 }
             } catch (NumberFormatException e) {
-                modelId = input;
+                System.out.println(Util.colourize("Invalid input", "red"));
+                return;
             }
 
-            // Load the model
-            ModelSerializer.SerializedModel model = ModelSerializer.loadModel(modelId);
-
+            // Display selected model details
             System.out.println();
-            System.out.println(Util.colourize("📊 Model Information:", "cyan"));
+            System.out.println(Util.colourize("=" .repeat(60), "cyan"));
+            System.out.println(Util.colourize("  SELECTED MODEL: " + model.modelId(), "green"));
+            System.out.println(Util.colourize("=" .repeat(60), "cyan"));
+            System.out.println();
+            System.out.println(Util.colourize("📊 Model Details:", "cyan"));
             System.out.println("   Model ID: " + model.modelId());
             System.out.println("   Timestamp: " + model.timestamp());
             System.out.println("   Dataset: " + model.datasetLabel());
-            System.out.println("   Samples: " + model.samples());
-            System.out.println("   Dimensions: " + model.dimensions());
-            System.out.println("   Labels: " + model.labels());
-            System.out.println("   Accuracy: " + String.format("%.2f%%", model.accuracy() * 100));
-            System.out.println("   Macro F1: " + String.format("%.4f", model.macroF1()));
+            System.out.println("   Training samples: " + model.samples());
+            System.out.println("   Feature dimensions: " + model.dimensions());
+            System.out.println("   Classes: " + model.labels());
+            System.out.println("   Accuracy: " + Util.colourize(String.format("%.2f%%", model.accuracy() * 100), "green"));
+            System.out.println("   Macro F1 Score: " + Util.colourize(String.format("%.4f", model.macroF1()), "green"));
             System.out.println("   Normalization: " + model.normalization());
-            System.out.println("   Expansion: " + model.expansion());
-
-            // Ask if user wants to make predictions
+            System.out.println("   Feature expansion: " + model.expansion());
             System.out.println();
-            boolean wantPredict = promptBoolean("Make a prediction?", true);
-            if (wantPredict) {
-                while (true) {
-                    System.out.println();
-                    String featuresStr = Util.readLine(
-                            "Enter " + model.dimensions() + " feature values (comma-separated) or 'back': ").trim();
-                    
-                    if (featuresStr.equalsIgnoreCase("back")) {
-                        break;
-                    }
 
-                    try {
-                        String[] parts = featuresStr.split(",");
-                        if (parts.length != model.dimensions()) {
-                            System.out.println(Util.colourize(
-                                    "❌ Expected " + model.dimensions() + " features, got " + parts.length, "red"));
-                            continue;
-                        }
-
-                        double[] features = new double[parts.length];
-                        for (int i = 0; i < parts.length; i++) {
-                            features[i] = Double.parseDouble(parts[i].trim());
-                        }
-
-                        String prediction = ModelSerializer.predict(model, features);
-                        System.out.println(Util.colourize("🔮 Predicted class: " + prediction, "green"));
-
-                    } catch (NumberFormatException e) {
-                        System.out.println(Util.colourize("❌ Invalid number format: " + e.getMessage(), "red"));
-                    } catch (Exception e) {
-                        System.out.println(Util.colourize("❌ Prediction failed: " + e.getMessage(), "red"));
-                    }
+            // Interactive prediction loop with examples
+            System.out.println(Util.colourize("🔮 Interactive Prediction Mode", "cyan"));
+            System.out.println(Util.colourize("Enter feature values (comma-separated) or 'back' to exit", "yellow"));
+            System.out.println(Util.colourize("Required format: " + model.dimensions() + " numerical values", "yellow"));
+            System.out.println();
+            
+            boolean keepPredicting = true;
+            int predictionCount = 0;
+            
+            while (keepPredicting) {
+                String featuresStr = Util.readLine(
+                        Util.colourize("[Prediction #" + (predictionCount + 1) + "]", "cyan") + 
+                        " Enter features or 'back': ").trim();
+                
+                if (featuresStr.equalsIgnoreCase("back") || featuresStr.equalsIgnoreCase("exit") || 
+                    featuresStr.equalsIgnoreCase("quit") || featuresStr.isEmpty()) {
+                    break;
                 }
+
+                try {
+                    String[] parts = featuresStr.split(",");
+                    if (parts.length != model.dimensions()) {
+                        System.out.println(Util.colourize(
+                                "❌ Expected " + model.dimensions() + " features, got " + parts.length, "red"));
+                        System.out.println(Util.colourize(
+                                "   Example: " + "1.5" + ",2.3".repeat(model.dimensions() - 1), "yellow"));
+                        continue;
+                    }
+
+                    double[] features = new double[parts.length];
+                    for (int i = 0; i < parts.length; i++) {
+                        features[i] = Double.parseDouble(parts[i].trim());
+                    }
+
+                    String prediction = ModelSerializer.predict(model, features);
+                    predictionCount++;
+                    
+                    System.out.println(Util.colourize("   ✓ Predicted class: " + prediction, "green"));
+                    System.out.println();
+
+                } catch (NumberFormatException e) {
+                    System.out.println(Util.colourize("❌ Invalid number format. Use numbers only (e.g., 1.5,-2.3,0.8)", "red"));
+                } catch (Exception e) {
+                    System.out.println(Util.colourize("❌ Prediction failed: " + e.getMessage(), "red"));
+                }
+            }
+            
+            if (predictionCount > 0) {
+                System.out.println();
+                System.out.println(Util.colourize("Total predictions made: " + predictionCount, "cyan"));
             }
 
         } catch (IOException e) {
             System.out.println(Util.colourize("❌ Failed to load model: " + e.getMessage(), "red"));
+            System.out.println(Util.colourize("Check that artifacts/models/ directory exists and contains valid model files", "yellow"));
+        } catch (Exception e) {
+            System.out.println(Util.colourize("❌ Error: " + e.getMessage(), "red"));
         }
     }
 
     /**
-     * Handle batch prediction workflow
+     * Handle batch prediction workflow - IMPROVED VERSION with CSV discovery
      */
     private static void handleBatchPredict() {
         System.out.println();
         Util.section("batch prediction");
 
         try {
-            // List available models
+            // Step 1: List and select model
             List<Path> models = ModelSerializer.listModels();
             if (models.isEmpty()) {
                 System.out.println(Util.colourize("No saved models found in artifacts/models/", "yellow"));
+                System.out.println(Util.colourize("Tip: Train and save a model first (option 3 in previous menu)", "cyan"));
                 return;
             }
 
-            System.out.println("Available models:");
+            System.out.println(Util.colourize("Step 1: Select Model", "cyan"));
+            System.out.println();
+            
+            // Load and display model info
+            List<ModelSerializer.SerializedModel> loadedModels = new ArrayList<>();
             for (int i = 0; i < models.size(); i++) {
-                String filename = models.get(i).getFileName().toString();
-                String modelId = filename.substring(0, filename.length() - 5);
-                System.out.printf(" %d) %s%n", i + 1, modelId);
+                try {
+                    String filename = models.get(i).getFileName().toString();
+                    String modelId = filename.substring(0, filename.length() - 5);
+                    ModelSerializer.SerializedModel model = ModelSerializer.loadModel(modelId);
+                    loadedModels.add(model);
+                    
+                    System.out.printf(" %d) %s%n", i + 1, Util.colourize(modelId, "green"));
+                    System.out.println("    Dataset: " + model.datasetLabel() + " | Dims: " + model.dimensions() + 
+                                     " | Accuracy: " + String.format("%.2f%%", model.accuracy() * 100));
+                } catch (IOException e) {
+                    System.out.println(Util.colourize(" " + (i + 1) + ") [Error loading]", "red"));
+                }
             }
+            System.out.println();
 
-            String input = Util.readLine("Select model number or enter model ID: ").trim();
-            String modelId;
-
+            String modelInput = Util.readLine("Select model [1]: ").trim();
+            if (modelInput.isEmpty()) {
+                modelInput = "1";
+            }
+            
+            ModelSerializer.SerializedModel model;
             try {
-                int index = Integer.parseInt(input) - 1;
-                if (index >= 0 && index < models.size()) {
-                    String filename = models.get(index).getFileName().toString();
-                    modelId = filename.substring(0, filename.length() - 5);
+                int index = Integer.parseInt(modelInput) - 1;
+                if (index >= 0 && index < loadedModels.size()) {
+                    model = loadedModels.get(index);
                 } else {
-                    modelId = input;
+                    System.out.println(Util.colourize("Invalid selection", "red"));
+                    return;
                 }
             } catch (NumberFormatException e) {
-                modelId = input;
-            }
-
-            // Get input CSV path
-            String inputPath = Util.readLine("Input CSV file path: ").trim();
-            if (inputPath.isEmpty()) {
-                System.out.println(Util.colourize("❌ Input path required", "red"));
+                System.out.println(Util.colourize("Invalid input", "red"));
                 return;
             }
 
-            // Get output CSV path
-            String defaultOutput = inputPath.replace(".csv", "_predictions.csv");
-            String outputPath = Util.readLine("Output CSV file path [" + defaultOutput + "]: ").trim();
-            if (outputPath.isEmpty()) {
-                outputPath = defaultOutput;
-            }
-
-            // Load model
-            ModelSerializer.SerializedModel model = ModelSerializer.loadModel(modelId);
             System.out.println();
-            System.out.println(Util.colourize("📊 Using model: " + model.modelId(), "cyan"));
-            System.out.println("   Dimensions: " + model.dimensions());
-            System.out.println("   Labels: " + model.labels());
-
-            // Run batch prediction
+            System.out.println(Util.colourize("✓ Selected: " + model.modelId(), "green"));
+            System.out.println("  Requires " + model.dimensions() + " features per sample");
             System.out.println();
-            System.out.println(Util.colourize("🔄 Processing batch predictions...", "yellow"));
+
+            // Step 2: Discover and list available CSV files
+            System.out.println(Util.colourize("Step 2: Select Input CSV File", "cyan"));
+            System.out.println();
             
-            BatchPredictor.Result result = BatchPredictor.predict(model, 
-                    Paths.get(inputPath), 
-                    Paths.get(outputPath));
-
-            System.out.println();
-            System.out.println(Util.colourize("✅ Batch prediction complete!", "green"));
-            System.out.println(Util.colourize("   Processed: " + result.totalRows() + " rows", "cyan"));
-            System.out.println(Util.colourize("   Successful: " + result.successfulPredictions(), "cyan"));
-            System.out.println(Util.colourize("   Errors: " + result.errorCount(), "cyan"));
-            System.out.println(Util.colourize("   Output: " + result.outputPath(), "cyan"));
-
-            if (result.errorCount() > 0) {
-                System.out.println();
-                System.out.println(Util.colourize("⚠️  Errors encountered:", "yellow"));
-                result.errors().forEach(error -> 
-                        System.out.println("   Row " + error.row() + ": " + error.message()));
+            List<Path> csvFiles = new ArrayList<>();
+            
+            // Search in data/ directory
+            Path dataDir = Paths.get("data");
+            if (Files.isDirectory(dataDir)) {
+                try (Stream<Path> stream = Files.list(dataDir)) {
+                    csvFiles.addAll(stream
+                        .filter(Files::isRegularFile)
+                        .filter(p -> {
+                            String name = p.getFileName().toString().toLowerCase();
+                            return name.endsWith(".csv") || name.endsWith(".txt");
+                        })
+                        .sorted(Comparator.comparing(p -> {
+                            try {
+                                return Files.getLastModifiedTime(p);
+                            } catch (IOException e) {
+                                return null;
+                            }
+                        }, Comparator.reverseOrder()))
+                        .collect(Collectors.toList()));
+                }
             }
+            
+            // Search in current directory
+            Path currentDir = Paths.get(".");
+            try (Stream<Path> stream = Files.list(currentDir)) {
+                csvFiles.addAll(stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> {
+                        String name = p.getFileName().toString().toLowerCase();
+                        return name.endsWith(".csv") || name.endsWith(".txt");
+                    })
+                    .filter(p -> !csvFiles.contains(p))
+                    .sorted(Comparator.comparing(p -> {
+                        try {
+                            return Files.getLastModifiedTime(p);
+                        } catch (IOException e) {
+                            return null;
+                        }
+                    }, Comparator.reverseOrder()))
+                    .limit(5)
+                    .collect(Collectors.toList()));
+            }
+
+            if (csvFiles.isEmpty()) {
+                System.out.println(Util.colourize("No CSV/TXT files found in data/ directory", "yellow"));
+                System.out.println();
+                String customPath = Util.readLine("Enter custom file path: ").trim();
+                if (customPath.isEmpty()) {
+                    System.out.println(Util.colourize("❌ Input path required", "red"));
+                    return;
+                }
+                
+                Path inputPath = Paths.get(customPath);
+                if (!Files.exists(inputPath)) {
+                    System.out.println(Util.colourize("❌ File not found: " + customPath, "red"));
+                    return;
+                }
+                processBatchPrediction(model, inputPath);
+                return;
+            }
+
+            // Display available CSV files
+            System.out.println(Util.colourize("Available datasets:", "cyan"));
+            for (int i = 0; i < csvFiles.size(); i++) {
+                Path csvFile = csvFiles.get(i);
+                long fileSize = Files.size(csvFile);
+                String sizeStr = formatFileSize(fileSize);
+                String dateStr = Files.getLastModifiedTime(csvFile).toString().substring(0, 19);
+                
+                System.out.printf(" %d) %s%n", i + 1, Util.colourize(csvFile.getFileName().toString(), "green"));
+                System.out.println("    Path: " + csvFile + " | Size: " + sizeStr + " | Modified: " + dateStr);
+            }
+            System.out.println();
+            System.out.println(" 0) Enter custom path");
+            System.out.println();
+
+            String csvInput = Util.readLine("Select input file [1]: ").trim();
+            if (csvInput.isEmpty()) {
+                csvInput = "1";
+            }
+
+            Path inputPath;
+            if (csvInput.equals("0")) {
+                String customPath = Util.readLine("Enter file path: ").trim();
+                if (customPath.isEmpty()) {
+                    System.out.println(Util.colourize("❌ Input path required", "red"));
+                    return;
+                }
+                inputPath = Paths.get(customPath);
+                if (!Files.exists(inputPath)) {
+                    System.out.println(Util.colourize("❌ File not found: " + customPath, "red"));
+                    return;
+                }
+            } else {
+                try {
+                    int index = Integer.parseInt(csvInput) - 1;
+                    if (index >= 0 && index < csvFiles.size()) {
+                        inputPath = csvFiles.get(index);
+                    } else {
+                        System.out.println(Util.colourize("Invalid selection", "red"));
+                        return;
+                    }
+                } catch (NumberFormatException e) {
+                    System.out.println(Util.colourize("Invalid input", "red"));
+                    return;
+                }
+            }
+
+            processBatchPrediction(model, inputPath);
 
         } catch (IOException e) {
             System.out.println(Util.colourize("❌ Batch prediction failed: " + e.getMessage(), "red"));
+            System.out.println(Util.colourize("Check file paths and ensure CSV format is correct", "yellow"));
         } catch (Exception e) {
             System.out.println(Util.colourize("❌ Error: " + e.getMessage(), "red"));
         }
+    }
+
+    /**
+     * Process batch prediction with selected model and input file
+     */
+    private static void processBatchPrediction(ModelSerializer.SerializedModel model, Path inputPath) throws IOException {
+        System.out.println();
+        System.out.println(Util.colourize("✓ Selected: " + inputPath.getFileName(), "green"));
+        
+        // Preview first few lines
+        try {
+            List<String> previewLines = Files.lines(inputPath).limit(3).collect(Collectors.toList());
+            if (!previewLines.isEmpty()) {
+                System.out.println();
+                System.out.println(Util.colourize("File preview:", "cyan"));
+                for (int i = 0; i < previewLines.size(); i++) {
+                    String line = previewLines.get(i);
+                    if (line.length() > 80) {
+                        line = line.substring(0, 77) + "...";
+                    }
+                    System.out.println("  " + line);
+                }
+            }
+        } catch (IOException e) {
+            // Continue even if preview fails
+        }
+        
+        System.out.println();
+        
+        // Generate output filename
+        String inputFilename = inputPath.getFileName().toString();
+        String baseFilename = inputFilename.replaceFirst("\\.[^.]+$", "");
+        String defaultOutput = "results/" + baseFilename + "_predictions_" + 
+            java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")) + ".csv";
+        
+        String outputPath = Util.readLine("Output CSV file [" + defaultOutput + "]: ").trim();
+        if (outputPath.isEmpty()) {
+            outputPath = defaultOutput;
+        }
+
+        // Confirmation
+        System.out.println();
+        System.out.println(Util.colourize("=" .repeat(60), "cyan"));
+        System.out.println(Util.colourize("  BATCH PREDICTION CONFIGURATION", "cyan"));
+        System.out.println(Util.colourize("=" .repeat(60), "cyan"));
+        System.out.println();
+        System.out.println("  Model: " + Util.colourize(model.modelId(), "green"));
+        System.out.println("  Input: " + Util.colourize(inputPath.toString(), "green"));
+        System.out.println("  Output: " + Util.colourize(outputPath, "green"));
+        System.out.println("  Expected features: " + model.dimensions());
+        System.out.println("  Possible classes: " + model.labels());
+        System.out.println();
+        
+        boolean proceed = promptBoolean("Proceed with batch prediction?", true);
+        if (!proceed) {
+            System.out.println("Cancelled.");
+            return;
+        }
+
+        // Run batch prediction
+        System.out.println();
+        System.out.println(Util.colourize("🔄 Processing batch predictions...", "yellow"));
+        long startTime = System.currentTimeMillis();
+        
+        BatchPredictor.Result result = BatchPredictor.predict(model, 
+                inputPath, 
+                Paths.get(outputPath));
+
+        long elapsed = System.currentTimeMillis() - startTime;
+        double throughput = result.totalRows() * 1000.0 / elapsed;
+        
+        System.out.println();
+        System.out.println(Util.colourize("=" .repeat(60), "green"));
+        System.out.println(Util.colourize("  ✅ BATCH PREDICTION COMPLETE!", "green"));
+        System.out.println(Util.colourize("=" .repeat(60), "green"));
+        System.out.println();
+        System.out.println(Util.colourize("📊 Results:", "cyan"));
+        System.out.println("   Total rows processed: " + result.totalRows());
+        System.out.println("   Successful predictions: " + Util.colourize(String.valueOf(result.successfulPredictions()), "green"));
+        System.out.println("   Errors: " + (result.errorCount() > 0 ? Util.colourize(String.valueOf(result.errorCount()), "red") : "0"));
+        System.out.println("   Processing time: " + elapsed + " ms");
+        System.out.println("   Throughput: " + String.format("%.0f", throughput) + " predictions/second");
+        System.out.println();
+        System.out.println(Util.colourize("📁 Output:", "cyan"));
+        System.out.println("   " + result.outputPath());
+        System.out.println();
+
+        if (result.errorCount() > 0) {
+            System.out.println(Util.colourize("⚠️  Errors encountered:", "yellow"));
+            int displayCount = Math.min(result.errors().size(), 10);
+            for (int i = 0; i < displayCount; i++) {
+                var error = result.errors().get(i);
+                System.out.println("   Row " + error.row() + ": " + error.message());
+            }
+            if (result.errors().size() > 10) {
+                System.out.println("   ... and " + (result.errors().size() - 10) + " more errors");
+            }
+            System.out.println();
+        }
+        
+        System.out.println(Util.colourize("Tip: Open the output file to see all predictions", "cyan"));
+    }
+    
+    /**
+     * Format file size for display
+     */
+    private static String formatFileSize(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format("%.2f KB", bytes / 1024.0);
+        return String.format("%.2f MB", bytes / (1024.0 * 1024.0));
     }
 }
