@@ -37,6 +37,13 @@ __pycache__/
 
 # Logs
 *.log
+*.log.*
+log/
+logs/
+*.out
+*.err
+hs_err_pid*
+replay_pid*
 
 # Temporary files
 tmp/
