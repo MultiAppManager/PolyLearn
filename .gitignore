@@ -49,3 +49,8 @@ replay_pid*
 tmp/
 temp/
 *.tmp
+
+# Test and utility scripts (exclude from git)
+scripts/fraud-detection-workflow.ps1
+scripts/test-api.ps1
+scripts/test-fixes.ps1
