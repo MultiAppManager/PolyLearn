@@ -21,7 +21,17 @@ public final class ApiServer {
     private static final int DEFAULT_PORT = 8080;
     private static final Map<String, ModelSerializer.SerializedModel> MODEL_CACHE = new ConcurrentHashMap<>();
 
+    private static final String VALID_API_KEY = System.getenv("POLYLEARN_API_KEY");
+    private static final boolean AUTH_ENABLED = VALID_API_KEY != null && !VALID_API_KEY.isEmpty();
+    
     private ApiServer() {
+    }
+    
+    private static boolean validateApiKey(String providedKey) {
+        if (!AUTH_ENABLED) {
+            return true;  // Auth disabled if no API key configured
+        }
+        return VALID_API_KEY != null && VALID_API_KEY.equals(providedKey);
     }
 
     public static void main(String[] args) {
@@ -31,6 +41,17 @@ public final class ApiServer {
             config.showJavalinBanner = false;
             config.http.defaultContentType = "application/json";
         }).start(port);
+        
+        // Add authentication middleware
+        app.before(ctx -> {
+            if (AUTH_ENABLED && !ctx.path().equals("/health") && !ctx.path().equals("/api/docs")) {
+                String apiKey = ctx.header("X-API-Key");
+                if (!validateApiKey(apiKey)) {
+                    ctx.status(401);
+                    ctx.json(Map.of("error", "Unauthorized: Invalid or missing API key"));
+                }
+            }
+        });
 
         System.out.println("╔═══════════════════════════════════════╗");
         System.out.println("║   PolyLearn REST API Server v1.0      ║");
@@ -209,9 +230,38 @@ public final class ApiServer {
                 Integer maxEpochs = ((Number) body.getOrDefault("maxEpochs", 1000)).intValue();
                 String modelName = (String) body.get("modelName");
                 
+                // Input validation to prevent DOS attacks
                 if (samples == null || samples.isEmpty()) {
                     ctx.status(HttpStatus.BAD_REQUEST);
                     ctx.json(Map.of("error", "No samples provided"));
+                    return;
+                }
+                
+                // Limit sample count to prevent memory exhaustion
+                if (samples.size() > 100_000) {
+                    ctx.status(HttpStatus.BAD_REQUEST);
+                    ctx.json(Map.of("error", "Maximum 100,000 samples allowed"));
+                    return;
+                }
+                
+                // Validate learning rate
+                if (learningRate <= 0 || learningRate > 1.0) {
+                    ctx.status(HttpStatus.BAD_REQUEST);
+                    ctx.json(Map.of("error", "Learning rate must be between 0 and 1"));
+                    return;
+                }
+                
+                // Validate max epochs
+                if (maxEpochs < 1 || maxEpochs > 50_000) {
+                    ctx.status(HttpStatus.BAD_REQUEST);
+                    ctx.json(Map.of("error", "Max epochs must be between 1 and 50,000"));
+                    return;
+                }
+                
+                // Validate model name if provided
+                if (modelName != null && !modelName.matches("^[a-zA-Z0-9_-]*$")) {
+                    ctx.status(HttpStatus.BAD_REQUEST);
+                    ctx.json(Map.of("error", "Model name can only contain alphanumeric characters, dash, and underscore"));
                     return;
                 }
 
@@ -267,19 +317,38 @@ public final class ApiServer {
         app.delete("/api/models/{modelId}", ctx -> {
             String modelId = ctx.pathParam("modelId");
             
+            // Whitelist validation - prevent path traversal
+            if (!modelId.matches("^[a-zA-Z0-9_-]+$")) {
+                ctx.status(HttpStatus.BAD_REQUEST);
+                ctx.json(Map.of("error", "Invalid model ID format"));
+                return;
+            }
+            
             try {
-                Path modelPath = Paths.get("artifacts", "models", modelId + ".json");
+                Path modelPath = Paths.get("artifacts", "models", modelId + ".json").toRealPath();
+                Path modelsDir = Paths.get("artifacts", "models").toRealPath();
+                
+                // Canonical path check to prevent directory traversal
+                if (!modelPath.getParent().equals(modelsDir)) {
+                    ctx.status(HttpStatus.BAD_REQUEST);
+                    ctx.json(Map.of("error", "Invalid model path"));
+                    return;
+                }
+                
                 if (Files.exists(modelPath)) {
                     Files.delete(modelPath);
                     MODEL_CACHE.remove(modelId);
                     ctx.json(Map.of("message", "Model deleted", "modelId", modelId));
                 } else {
                     ctx.status(HttpStatus.NOT_FOUND);
-                    ctx.json(Map.of("error", "Model not found: " + modelId));
+                    ctx.json(Map.of("error", "Model not found"));
                 }
+            } catch (java.nio.file.NoSuchFileException e) {
+                ctx.status(HttpStatus.NOT_FOUND);
+                ctx.json(Map.of("error", "Model not found"));
             } catch (IOException e) {
                 ctx.status(HttpStatus.INTERNAL_SERVER_ERROR);
-                ctx.json(Map.of("error", e.getMessage()));
+                ctx.json(Map.of("error", "Failed to delete model"));
             }
         });
 
