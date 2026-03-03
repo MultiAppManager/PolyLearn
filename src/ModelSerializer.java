@@ -112,14 +112,28 @@ public final class ModelSerializer {
 
     /**
      * Load a trained model from disk.
+     * Uses whitelist validation and canonical path checks to prevent path traversal.
      */
     public static SerializedModel loadModel(String modelId) throws IOException {
+        // Whitelist validation - only alphanumeric, dash, and underscore allowed
+        if (!modelId.matches("^[a-zA-Z0-9_-]+$")) {
+            throw new IOException("Invalid model ID format: " + modelId);
+        }
+        
         Path modelPath = MODELS_DIR.resolve(modelId + ".json");
         if (!Files.exists(modelPath)) {
-            modelPath = Paths.get(modelId); // Try as absolute path
-            if (!Files.exists(modelPath)) {
-                throw new IOException("Model not found: " + modelId);
+            throw new IOException("Model not found: " + modelId);
+        }
+        
+        // Canonical path check to prevent directory traversal
+        try {
+            Path canonical = modelPath.toRealPath();
+            Path parentCanonical = MODELS_DIR.toRealPath();
+            if (!canonical.getParent().equals(parentCanonical)) {
+                throw new IOException("Path traversal detected: " + modelId);
             }
+        } catch (java.nio.file.NoSuchFileException e) {
+            throw new IOException("Model not found: " + modelId);
         }
 
         String json = Files.readString(modelPath, StandardCharsets.UTF_8);
@@ -248,8 +262,44 @@ public final class ModelSerializer {
         return name.replaceAll("[^a-zA-Z0-9_-]", "_");
     }
 
-    // Simple JSON serialization (avoiding external dependencies)
-    private static String toJson(SerializedModel model) {
+    // JSON serialization using Jackson for security and reliability
+    private static String toJson(SerializedModel model) throws IOException {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        
+        // Create a map to serialize
+        java.util.LinkedHashMap<String, Object> jsonMap = new java.util.LinkedHashMap<>();
+        jsonMap.put("modelId", model.modelId());
+        jsonMap.put("timestamp", model.timestamp());
+        jsonMap.put("datasetLabel", model.datasetLabel());
+        jsonMap.put("samples", model.samples());
+        jsonMap.put("dimensions", model.dimensions());
+        jsonMap.put("labels", model.labels());
+        jsonMap.put("accuracy", model.accuracy());
+        jsonMap.put("macroF1", model.macroF1());
+        
+        // Config
+        java.util.LinkedHashMap<String, Object> config = new java.util.LinkedHashMap<>();
+        config.put("learningRate", model.config().learningRate());
+        config.put("maxEpochs", model.config().maxEpochs());
+        config.put("adaptiveLearningRate", model.config().adaptiveLearningRate());
+        config.put("decay", model.config().decay());
+        config.put("momentum", model.config().momentum());
+        jsonMap.put("config", config);
+        
+        jsonMap.put("expansion", model.expansion().name());
+        jsonMap.put("normalization", model.normalization().name());
+        jsonMap.put("normalizationMeans", model.normalizationMeans());
+        jsonMap.put("normalizationStdDevs", model.normalizationStdDevs());
+        jsonMap.put("normalizationMins", model.normalizationMins());
+        jsonMap.put("normalizationMaxs", model.normalizationMaxs());
+        jsonMap.put("weights", model.weights());
+        
+        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonMap);
+    }
+    
+    // Fallback JSON serialization (legacy, for backward compatibility)
+    @SuppressWarnings("unused")
+    private static String toJsonLegacy(SerializedModel model) {
         StringBuilder json = new StringBuilder();
         json.append("{\n");
         json.append(String.format("  \"modelId\": \"%s\",\n", model.modelId()));
@@ -309,38 +359,74 @@ public final class ModelSerializer {
         return sb.toString();
     }
 
-    private static SerializedModel fromJson(String json) {
-        // Simple JSON parser (in production, use Jackson or Gson)
-        // This is a minimal implementation for demonstration
+    private static SerializedModel fromJson(String json) throws IOException {
+        // Use Jackson ObjectMapper for secure JSON parsing
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.JsonNode root = mapper.readTree(json);
         
-        String modelId = extractString(json, "modelId");
-        String timestamp = extractString(json, "timestamp");
-        String datasetLabel = extractString(json, "datasetLabel");
-        int samples = extractInt(json, "samples");
-        int dimensions = extractInt(json, "dimensions");
-        double accuracy = extractDouble(json, "accuracy");
-        double macroF1 = extractDouble(json, "macroF1");
+        // Extract and validate fields
+        String modelId = root.get("modelId").asText();
+        if (!modelId.matches("^[a-zA-Z0-9_-]+$")) {
+            throw new IOException("Invalid modelId in JSON");
+        }
         
-        List<String> labels = extractStringArray(json, "labels");
+        String timestamp = root.get("timestamp").asText();
+        String datasetLabel = root.get("datasetLabel").asText();
+        int samples = root.get("samples").asInt();
+        int dimensions = root.get("dimensions").asInt();
+        
+        // Validate dimensions and samples to prevent DOS
+        if (dimensions < 1 || dimensions > 10000) {
+            throw new IOException("Invalid dimensions: " + dimensions);
+        }
+        if (samples < 1 || samples > 10_000_000) {
+            throw new IOException("Invalid sample count: " + samples);
+        }
+        
+        double accuracy = root.get("accuracy").asDouble();
+        double macroF1 = root.get("macroF1").asDouble();
+        
+        // Extract labels
+        List<String> labels = new ArrayList<>();
+        for (com.fasterxml.jackson.databind.JsonNode label : root.get("labels")) {
+            labels.add(label.asText());
+        }
         
         // Extract config
-        String configBlock = extractBlock(json, "config");
-        double learningRate = extractDouble(configBlock, "learningRate");
-        int maxEpochs = extractInt(configBlock, "maxEpochs");
-        boolean adaptiveLR = extractBoolean(configBlock, "adaptiveLearningRate");
-        double decay = extractDouble(configBlock, "decay");
-        double momentum = extractDouble(configBlock, "momentum");
+        com.fasterxml.jackson.databind.JsonNode configNode = root.get("config");
+        double learningRate = configNode.get("learningRate").asDouble();
+        int maxEpochs = configNode.get("maxEpochs").asInt();
+        boolean adaptiveLR = configNode.get("adaptiveLearningRate").asBoolean();
+        double decay = configNode.get("decay").asDouble();
+        double momentum = configNode.get("momentum").asDouble();
+        
+        // Validate training config bounds
+        if (learningRate <= 0 || learningRate > 1.0) {
+            throw new IOException("Invalid learning rate: " + learningRate);
+        }
+        if (maxEpochs < 1 || maxEpochs > 100000) {
+            throw new IOException("Invalid max epochs: " + maxEpochs);
+        }
+        
         TrainingConfig config = new TrainingConfig(learningRate, maxEpochs, adaptiveLR, decay, momentum);
         
-        FeatureEngineering.Expansion expansion = FeatureEngineering.Expansion.valueOf(extractString(json, "expansion"));
-        DataNormalization.Strategy normalization = DataNormalization.Strategy.valueOf(extractString(json, "normalization"));
+        String expansionStr = root.get("expansion").asText();
+        String normalizationStr = root.get("normalization").asText();
         
-        double[] normalizationMeans = extractDoubleArray(json, "normalizationMeans");
-        double[] normalizationStdDevs = extractDoubleArray(json, "normalizationStdDevs");
-        double[] normalizationMins = extractDoubleArray(json, "normalizationMins");
-        double[] normalizationMaxs = extractDoubleArray(json, "normalizationMaxs");
+        FeatureEngineering.Expansion expansion = FeatureEngineering.Expansion.valueOf(expansionStr);
+        DataNormalization.Strategy normalization = DataNormalization.Strategy.valueOf(normalizationStr);
         
-        double[][] weights = extract2DArray(json, "weights");
+        // Extract normalization arrays
+        double[] normalizationMeans = mapper.convertValue(root.get("normalizationMeans"), double[].class);
+        double[] normalizationStdDevs = mapper.convertValue(root.get("normalizationStdDevs"), double[].class);
+        double[] normalizationMins = mapper.convertValue(root.get("normalizationMins"), double[].class);
+        double[] normalizationMaxs = mapper.convertValue(root.get("normalizationMaxs"), double[].class);
+        
+        // Extract weights with size validation
+        double[][] weights = mapper.convertValue(root.get("weights"), double[][].class);
+        if (weights.length != labels.size()) {
+            throw new IOException("Weight matrix size mismatch");
+        }
         
         return new SerializedModel(
                 modelId, timestamp, datasetLabel, samples, dimensions,

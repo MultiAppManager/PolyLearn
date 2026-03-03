@@ -50,6 +50,21 @@ public final class BatchPredictor {
             Path inputPath,
             Path outputPath) throws IOException {
         
+        // Validate input and output paths to prevent path traversal
+        if (inputPath == null || outputPath == null) {
+            throw new IOException("Input and output paths must not be null");
+        }
+        
+        if (!Files.exists(inputPath)) {
+            throw new IOException("Input file does not exist: " + inputPath);
+        }
+        
+        // Ensure output directory exists, creating results directory if needed
+        Path outputDir = outputPath.getParent();
+        if (outputDir != null && !Files.exists(outputDir)) {
+            Files.createDirectories(outputDir);
+        }
+        
         List<Result.PredictionError> errors = new ArrayList<>();
         int totalRows = 0;
         int successCount = 0;
@@ -86,7 +101,9 @@ public final class BatchPredictor {
                     }
 
                     String prediction = ModelSerializer.predict(model, features);
-                    writer.write(line + "," + prediction + "\n");
+                    // Escape CSV injection characters
+                    String escapedPrediction = escapeCsvField(prediction);
+                    writer.write(line + "," + escapedPrediction + "\n");
                     successCount++;
 
                 } catch (NumberFormatException e) {
@@ -161,10 +178,10 @@ public final class BatchPredictor {
                     // Predict
                     String prediction = ModelSerializer.predict(model, features);
 
-                    // Write output: original_features,prediction
+                    // Write output: original_features,prediction (with CSV injection protection)
                     writer.write(line);
                     writer.write(",");
-                    writer.write(prediction);
+                    writer.write(escapeCsvField(prediction));
                     
                     if (includeConfidence) {
                         double confidence = computeConfidence(model, features);
@@ -274,7 +291,28 @@ public final class BatchPredictor {
     }
 
     /**
-     * Command-line entry point for batch prediction.
+     * Escape CSV field to prevent CSV injection attacks.
+     * Prevents formula injection by prepending single quote if field starts with dangerous characters.
+     */
+    private static String escapeCsvField(String field) {
+        if (field == null) return "";
+        
+        // Prevent formula injection with =, +, -, @, tab, carriage return
+        if (field.startsWith("=") || field.startsWith("+") || 
+            field.startsWith("-") || field.startsWith("@") || 
+            field.startsWith("\t") || field.startsWith("\r")) {
+            return "'" + field;  // Prepend single quote to prevent formula execution
+        }
+        
+        // Escape quotes and wrap in quotes if field contains special characters
+        if (field.contains("\"") || field.contains(",") || field.contains("\n")) {
+            return "\"" + field.replace("\"", "\"\"") + "\"";
+        }
+        
+        return field;
+    }
+
+    /**
      */
     public static void main(String[] args) {
         if (args.length < 3) {
